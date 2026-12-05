@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">llama.cpp Local</string>
+    <string name="subtitle">Private AI, running on your phone</string>
+
+    <string name="status_stopped">Stopped</string>
+    <string name="status_starting">Loading model…</string>
+    <string name="status_running">Running</string>
+    <string name="status_stopping">Stopping…</string>
+    <string name="status_error">Error</string>
+    <string name="status_idle_detail">Import a GGUF model, then start the server.</string>
+
+    <string name="endpoint_label">API endpoint</string>
+    <string name="endpoint_url">http://127.0.0.1:%1$d</string>
+    <string name="endpoint_default">http://127.0.0.1:8080</string>
+    <string name="status_port">:%1$d</string>
+    <string name="status_port_default">:8080</string>
+    <string name="cpu_badge">CPU</string>
+    <string name="open_chat">Open chat</string>
+    <string name="copy_url">Copy URL</string>
+
+    <string name="model_title">Model</string>
+    <string name="import_model">Import GGUF</string>
+    <string name="model_pick_hint">Select a GGUF model</string>
+    <string name="threads_helper_short">CPU threads</string>
+    <string name="model_hint">The file is copied into private app storage and never uploaded.</string>
+    <string name="model_empty">No model yet. Import a .gguf file to get started.</string>
+    <string name="remove_model">Remove</string>
+    <string name="model_info">%1$s • %2$s</string>
+
+    <string name="settings_title">Server settings</string>
+    <string name="port_label">Port</string>
+    <string name="threads_label">Threads</string>
+    <string name="context_label">Context</string>
+    <string name="port_helper">127.0.0.1 only</string>
+    <string name="threads_helper">%1$d CPU cores available</string>
+    <string name="context_helper">Context window in tokens</string>
+
+    <string name="start_server">Start server</string>
+    <string name="stop_server">Stop server</string>
+    <string name="warning">CPU inference is slow and can heat your phone. Keep it plugged in for long sessions.</string>
+    <string name="privacy_note">CPU only  •  --jinja always on  •  no telemetry</string>
+
+    <string name="log_title">Server log</string>
+    <string name="copy_log">Copy</string>
+    <string name="clear_log">Clear</string>
+    <string name="log_empty">Server output will appear here.</string>
+
+    <string name="importing_title">Importing model</string>
+    <string name="importing_progress">%1$d%% • %2$s of %3$s</string>
+    <string name="importing_preparing">Checking file…</string>
+    <string name="import_failed">Import failed</string>
+    <string name="import_cancelled">Import cancelled</string>
+    <string name="cancelling">Cancelling…</string>
+    <string name="checking_port">Checking port…</string>
+    <string name="not_gguf">That file is not a GGUF model. Pick a file that starts with the GGUF magic bytes.</string>
+    <string name="not_enough_space">Not enough free storage. This model needs about %1$s, but only %2$s is available.</string>
+    <string name="model_imported">Model imported</string>
+    <string name="model_deleted">Model removed</string>
+    <string name="delete_failed">Could not delete the model.</string>
+    <string name="delete_model_title">Remove model?</string>
+    <string name="delete_model_message">Delete “%1$s” from private app storage?</string>
+    <string name="delete_model_running">Stop the server before removing a model.</string>
+    <string name="cancel">Cancel</string>
+    <string name="remove">Remove</string>
+
+    <string name="server_error">Server error</string>
+    <string name="port_in_use">Port %1$d is already in use.</string>
+    <string name="invalid_port">Port must be between 1024 and 65535.</string>
+    <string name="invalid_threads">Threads must be between 1 and 16.</string>
+    <string name="invalid_context">Context must be between 256 and 32768.</string>
+    <string name="no_model_selected">Import and select a model first.</string>
+    <string name="model_missing">That model file no longer exists. Import it again.</string>
+    <string name="cannot_start">Could not start the server: %1$s</string>
+    <string name="binary_missing">llama-server is missing from this APK. Reinstall the app.</string>
+    <string name="copied">Copied</string>
+    <string name="logs_copied">Log copied</string>
+    <string name="notification_permission_hint">Notifications are off. The server still runs, but Android may hide its notification.</string>
+
+    <string name="notification_channel">llama.cpp server</string>
+    <string name="notification_channel_description">Keeps the local llama.cpp server running</string>
+    <string name="notification_title">llama.cpp server</string>
+    <string name="notification_starting">Loading model…</string>
+    <string name="notification_running">Port %1$d • %2$s</string>
+    <string name="notification_stopping">Stopping…</string>
+    <string name="notification_error">Server stopped with an error</string>
+    <string name="notification_stop">Stop</string>
+
+    <string name="chat_title">llama.cpp chat</string>
+    <string name="chat_unavailable">Server is not running.</string>
+    <string name="open_in_browser">Open in browser</string>
+    <string name="reload">Reload</string>
+    <string name="chat_error_title">Can’t reach the server</string>
+    <string name="chat_error_body">Make sure the server is still running, then try again.</string>
+    <string name="retry">Retry</string>
+
+    <string name="share_log">Share log</string>
+    <string name="share_log_subject">llama.cpp server log</string>
+</resources>

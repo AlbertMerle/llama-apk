@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+dist/*.apk
+llama.cpp/
+app/src/main/jniLibs/*/libllamaserver*.so
+*.iml
+.idea/
+.DS_Store
+testdata/
