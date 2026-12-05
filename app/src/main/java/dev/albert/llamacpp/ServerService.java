@@ -83,7 +83,7 @@ public final class ServerService extends Service {
 
         if (ACTION_STOP.equals(action)) {
             sawActive = true;
-            server.stop();
+            server.shutdown();
             if (!foregroundStarted) {
                 stopSelf();
             }
@@ -127,11 +127,22 @@ public final class ServerService extends Service {
     }
 
     @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // Swiping the app away from Recents must unload the model and stop the
+        // native server, not leave an orphan holding RAM and the port.
+        server.shutdown();
+        releaseWakeLock();
+        stopForegroundCompat();
+        stopSelf();
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
     public void onDestroy() {
         main.removeCallbacks(stopAfterError);
         server.removeListener(serverListener);
         if (server.isActive()) {
-            server.stop();
+            server.shutdown();
         }
         releaseWakeLock();
         super.onDestroy();
@@ -166,16 +177,20 @@ public final class ServerService extends Service {
     }
 
     private Notification buildNotification(String text) {
-        Intent openIntent = new Intent(this, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        LlamaServer.State state = server.getState();
+        // While the model is loaded, the notification should return to the chat,
+        // not clear it off the stack and trigger an unload.
+        Class<?> target = state == LlamaServer.State.RUNNING ? ChatActivity.class : MainActivity.class;
+        Intent openIntent = new Intent(this, target)
+                .addFlags(target == MainActivity.class
+                        ? Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        : Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent openPending = PendingIntent.getActivity(this, 0, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Intent stopIntent = new Intent(this, ServerService.class).setAction(ACTION_STOP);
         PendingIntent stopPending = PendingIntent.getService(this, 1, stopIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        LlamaServer.State state = server.getState();
         boolean active = state == LlamaServer.State.STARTING
                 || state == LlamaServer.State.RUNNING
                 || state == LlamaServer.State.STOPPING;

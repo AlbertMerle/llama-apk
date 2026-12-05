@@ -73,6 +73,10 @@ public final class MainActivity extends AppCompatActivity {
     private volatile boolean importCancelled;
     private boolean logRenderScheduled;
     private boolean pendingStartAfterPermission;
+    private boolean chatOpenedForCurrentRun;
+    private boolean chatOpenScheduled;
+    private boolean chatLaunching;
+    private boolean resumed;
 
     private final ActivityResultLauncher<String> notificationPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -142,7 +146,15 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        renderState(server.getState(), server.getDetail());
+    }
+
+    @Override
     protected void onPause() {
+        resumed = false;
         super.onPause();
         persistSettingsQuietly();
     }
@@ -159,6 +171,9 @@ public final class MainActivity extends AppCompatActivity {
         dismissImportDialog();
         io.shutdownNow();
         server.removeListener(serverListener);
+        if (isFinishing() && server.isActive()) {
+            server.shutdown();
+        }
         super.onDestroy();
     }
 
@@ -447,13 +462,25 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void openChat() {
-        String endpoint = server.getEndpoint();
-        if (endpoint == null) {
-            snackbar(R.string.chat_unavailable);
+        if (chatLaunching) {
             return;
         }
-        startActivity(new Intent(this, ChatActivity.class)
-                .putExtra(ChatActivity.EXTRA_URL, endpoint));
+        if (!resumed || server.getState() != LlamaServer.State.RUNNING) {
+            chatOpenedForCurrentRun = false;
+            if (resumed) {
+                snackbar(R.string.chat_status_offline);
+            }
+            return;
+        }
+        chatLaunching = true;
+        chatOpenedForCurrentRun = true;
+        try {
+            startActivity(new Intent(this, ChatActivity.class));
+            binding.getRoot().postDelayed(() -> chatLaunching = false, 1000L);
+        } catch (RuntimeException e) {
+            chatOpenedForCurrentRun = false;
+            chatLaunching = false;
+        }
     }
 
     private void copyEndpoint() {
@@ -507,7 +534,7 @@ public final class MainActivity extends AppCompatActivity {
         boolean showProgress = false;
         switch (state) {
             case STARTING:
-                color = getColor(R.color.amber);
+                color = getColor(R.color.accent);
                 textRes = R.string.status_starting;
                 showProgress = true;
                 break;
@@ -516,7 +543,7 @@ public final class MainActivity extends AppCompatActivity {
                 textRes = R.string.status_running;
                 break;
             case STOPPING:
-                color = getColor(R.color.amber);
+                color = getColor(R.color.accent);
                 textRes = R.string.status_stopping;
                 showProgress = true;
                 break;
@@ -553,6 +580,20 @@ public final class MainActivity extends AppCompatActivity {
         boolean active = server.isActive();
         boolean lock = active || importing;
 
+        if (state == LlamaServer.State.RUNNING
+                && !chatOpenedForCurrentRun
+                && !chatOpenScheduled
+                && resumed) {
+            chatOpenScheduled = true;
+            binding.getRoot().post(() -> {
+                chatOpenScheduled = false;
+                openChat();
+            });
+        } else if (state == LlamaServer.State.IDLE || state == LlamaServer.State.ERROR) {
+            chatOpenedForCurrentRun = false;
+            chatOpenScheduled = false;
+        }
+
         binding.openChatButton.setEnabled(state == LlamaServer.State.RUNNING && !importing);
         binding.importButton.setEnabled(!lock);
         binding.modelDropdown.setEnabled(!lock);
@@ -568,7 +609,7 @@ public final class MainActivity extends AppCompatActivity {
         binding.startButton.setText(active ? R.string.stop_server : R.string.start_server);
         binding.startButton.setEnabled(state != LlamaServer.State.STOPPING && !importing);
         binding.startButton.setBackgroundTintList(ColorStateList.valueOf(
-                active ? getColor(R.color.red) : getColor(R.color.amber)));
+                active ? getColor(R.color.red) : getColor(R.color.accent)));
         binding.startButton.setTextColor(active ? getColor(R.color.white) : getColor(R.color.ink));
         binding.startButton.setIconResource(active ? R.drawable.ic_stop : R.drawable.ic_play);
         binding.startButton.setIconTint(ColorStateList.valueOf(

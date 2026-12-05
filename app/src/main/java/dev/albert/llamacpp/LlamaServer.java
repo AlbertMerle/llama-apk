@@ -328,6 +328,41 @@ final class LlamaServer {
         healthThread.start();
     }
 
+    /**
+     * Synchronous hard shutdown used when the chat is ended or the app task is
+     * swiped away. SIGTERM first, then SIGKILL, so the model memory is released
+     * before the Android process goes away.
+     */
+    void shutdown() {
+        Process current;
+        synchronized (lock) {
+            current = process;
+            stopping = true;
+            state = State.STOPPING;
+            endpoint = null;
+        }
+        if (current != null) {
+            current.destroy();
+            try {
+                if (!current.waitFor(150, TimeUnit.MILLISECONDS)) {
+                    current.destroyForcibly();
+                    current.waitFor(300, TimeUnit.MILLISECONDS);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                current.destroyForcibly();
+            }
+        }
+        synchronized (lock) {
+            process = null;
+            // Keep stopping=true so a late reader thread cannot report a spurious error.
+            state = State.IDLE;
+            detail = "";
+        }
+        closeLog();
+        notifyState();
+    }
+
     void stop() {
         Process current;
         synchronized (lock) {
@@ -427,9 +462,11 @@ final class LlamaServer {
         }
 
         synchronized (lock) {
-            if (process == current) {
-                process = null;
+            // A stop or a quick restart may already have replaced/nulled the process.
+            if (process != current) {
+                return;
             }
+            process = null;
             if (stopping || state == State.STOPPING) {
                 return;
             }

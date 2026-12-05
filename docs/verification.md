@@ -83,7 +83,7 @@ note, matching `minSdk 28`.
 ```
 
 - Package: `dev.albert.llamacpp`
-- versionCode 1 / versionName 0.1.0
+- versionCode 2 / versionName 0.1.1
 - minSdk 28, targetSdk 35, compileSdk 35
 - ABIs: `arm64-v8a`
 - APK: ~30 MB
@@ -124,10 +124,49 @@ POST with Origin: http://evil.example -> 403
 GET with Origin: http://127.0.0.1:18085 -> 200
 ```
 
-The built-in UI is gzip-only; WebView/Chromium sends `Accept-Encoding: gzip`.
-Curl needs `--compressed` (or the header) to fetch it.
+The built-in UI is gzip-only; Chromium/WebView sends `Accept-Encoding: gzip`.
+Curl needs `--compressed` (or the header) to fetch it. The app's native chat does
+not use that UI.
 
-## 5. Android userspace execution under qemu
+### Streaming test
+
+The native chat path was tested with the same request shape it sends:
+
+```bash
+curl -N http://127.0.0.1:18095/v1/chat/completions \
+  -H 'Content-Type: application/json' -H 'Accept: text/event-stream' \
+  -d '{"messages":[{"role":"user","content":"Say hello in exactly five words."}],
+       "stream":true,"max_tokens":32,"temperature":0.7,"cache_prompt":true}'
+```
+
+The stream produced standard OpenAI SSE chunks, a `[DONE]` terminator, and no
+errors. Parsing those lines exactly as `ChatActivity` does yielded:
+
+```text
+DONE True
+CONTENT 'Hello! How can I assist you today?'
+REASONING ''
+ERRORS []
+```
+
+The first chunk had `"content":null`, which the parser handles.
+
+## 5. Native chat and unload behavior
+
+- `ChatActivity` is a single-conversation, lltalk-style screen with a RecyclerView,
+  streaming assistant bubbles, a composer, New chat, and End chat.
+- It posts to `/v1/chat/completions` with `stream: true` and parses SSE. There is no
+  WebView in the chat path.
+- End chat / Back shows a confirmation, calls `LlamaServer.shutdown()` (SIGTERM,
+  then SIGKILL after 150 ms if needed), clears the conversation, and returns to
+  setup.
+- Swiping the task away reaches `ServerService.onTaskRemoved()`, which calls the same
+  shutdown, releases the wake lock, and stops the foreground service.
+  `onDestroy()` is the fallback.
+- This behavior is code-reviewed and compiled but not executed on a physical device
+  in this environment.
+
+## 6. Android userspace execution under qemu
 
 The system image `system-images;android-28;default;arm64-v8a` was installed and
 its ext4 system partition extracted with `debugfs`. The bionic `linker64`,
@@ -160,7 +199,7 @@ The optimized `libllamaserver_v82.so` was started the same way and also served
 This validates the ELF, bionic dynamic linking, and server behavior. It does not
 validate Android's per-app SELinux/exec rules or the APK's process launch.
 
-## 6. Not tested on hardware
+## 7. Not tested on hardware
 
 No Android device or emulator with KVM was available, so the following remain
 unverified on a real device:
@@ -168,7 +207,7 @@ unverified on a real device:
 - `ProcessBuilder` execution of the extracted `libllamaserver.so` from
   `ApplicationInfo.nativeLibraryDir`.
 - Foreground service behavior on Android 14/15 and OEM battery managers.
-- WebView rendering of the embedded Llama Chat UI.
+- Native chat rendering, keyboard insets, and streaming UI on a real device.
 - Actual ARM CPU throughput.
 
 The design relies on the documented Android behavior that `nativeLibraryDir`
@@ -177,10 +216,10 @@ the binary is a normal PIE executable with only bionic system-library
 dependencies. If a device blocks execution, the app reports the server exit
 code in its log.
 
-## 7. Final artifact
+## 8. Final artifact
 
 ```text
-dist/llama-cpp-local-0.1.0.apk
-SHA-256 2b7831619101e82a8ea465e526697285cf06ee23c40755ba02749750555ead7f
-size    30,458,413 bytes (~30 MB)
+dist/llama-cpp-local-0.1.1.apk
+SHA-256 6a85925f983be2ab3f9d1854488f7391a7fff7400f76f899e41faeb48df727bd
+size    30,627,164 bytes (~30 MB)
 ```

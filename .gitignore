@@ -8,3 +8,4 @@ app/src/main/jniLibs/*/libllamaserver*.so
 .idea/
 .DS_Store
 testdata/
+lltalk/

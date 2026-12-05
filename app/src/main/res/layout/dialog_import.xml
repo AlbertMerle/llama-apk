@@ -24,7 +24,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:max="1000"
-        app:indicatorColor="@color/amber"
+        app:indicatorColor="@color/accent"
         app:trackColor="@color/surface_high"
         app:trackCornerRadius="2dp"
         app:trackThickness="4dp" />

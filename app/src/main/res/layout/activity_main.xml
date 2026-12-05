@@ -57,7 +57,7 @@
                 android:paddingEnd="10dp"
                 android:paddingBottom="4dp"
                 android:text="@string/cpu_badge"
-                android:textColor="@color/amber"
+                android:textColor="@color/accent"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -126,7 +126,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:visibility="gone"
-                    app:indicatorColor="@color/amber"
+                    app:indicatorColor="@color/accent"
                     app:trackColor="@color/surface_high"
                     app:trackCornerRadius="2dp"
                     app:trackThickness="3dp" />
@@ -218,7 +218,7 @@
                         android:text="@string/import_model"
                         app:icon="@drawable/ic_add"
                         app:iconGravity="textStart"
-                        app:iconTint="@color/amber" />
+                        app:iconTint="@color/accent" />
                 </LinearLayout>
 
                 <com.google.android.material.textfield.TextInputLayout

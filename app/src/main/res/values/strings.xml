@@ -86,13 +86,28 @@
     <string name="notification_error">Server stopped with an error</string>
     <string name="notification_stop">Stop</string>
 
-    <string name="chat_title">llama.cpp chat</string>
-    <string name="chat_unavailable">Server is not running.</string>
-    <string name="open_in_browser">Open in browser</string>
-    <string name="reload">Reload</string>
-    <string name="chat_error_title">Can’t reach the server</string>
-    <string name="chat_error_body">Make sure the server is still running, then try again.</string>
-    <string name="retry">Retry</string>
+    <string name="chat_title">LLTalk</string>
+    <string name="chat_status_connecting">Connecting…</string>
+    <string name="chat_status_loading">Loading model…</string>
+    <string name="chat_status_connected">%1$s • connected</string>
+    <string name="chat_status_offline">Server offline</string>
+    <string name="chat_empty_title">Start a conversation</string>
+    <string name="chat_empty_body">Your model runs locally on this phone. Nothing leaves the device.</string>
+    <string name="chat_input_hint">Message…</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_stop">Stop generating</string>
+    <string name="chat_new">New chat</string>
+    <string name="chat_end">End chat</string>
+    <string name="chat_thinking">Thinking…</string>
+    <string name="chat_footnote">Local model  •  End chat unloads it</string>
+    <string name="chat_end_title">End chat?</string>
+    <string name="chat_end_message">This stops llama-server and unloads the model to free its memory.</string>
+    <string name="chat_end_confirm">End chat</string>
+    <string name="chat_keep">Keep chatting</string>
+    <string name="chat_empty_reply">(empty reply — try again)</string>
+    <string name="chat_error">Error: %1$s</string>
+    <string name="chat_stopped">Stopped.</string>
+    <string name="chat_offline_detail">The server is no longer running.</string>
 
     <string name="share_log">Share log</string>
     <string name="share_log_subject">llama.cpp server log</string>

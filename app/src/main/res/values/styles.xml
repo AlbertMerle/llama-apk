@@ -10,7 +10,7 @@
     </style>
 
     <style name="Widget.Llama.Button" parent="Widget.Material3.Button">
-        <item name="backgroundTint">@color/amber</item>
+        <item name="backgroundTint">@color/accent</item>
         <item name="android:textColor">@color/ink</item>
         <item name="cornerRadius">16dp</item>
         <item name="android:textSize">16sp</item>
@@ -28,7 +28,7 @@
     </style>
 
     <style name="Widget.Llama.Button.Text" parent="Widget.Material3.Button.TextButton">
-        <item name="android:textColor">@color/amber</item>
+        <item name="android:textColor">@color/accent</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:minWidth">0dp</item>
@@ -53,7 +53,7 @@
         <item name="boxCornerRadiusTopEnd">14dp</item>
         <item name="boxCornerRadiusBottomStart">14dp</item>
         <item name="boxCornerRadiusBottomEnd">14dp</item>
-        <item name="boxStrokeColor">@color/amber</item>
+        <item name="boxStrokeColor">@color/accent</item>
         <item name="hintTextColor">@color/text_muted</item>
         <item name="android:textColorHint">@color/text_muted</item>
     </style>
@@ -63,7 +63,7 @@
         <item name="boxCornerRadiusTopEnd">14dp</item>
         <item name="boxCornerRadiusBottomStart">14dp</item>
         <item name="boxCornerRadiusBottomEnd">14dp</item>
-        <item name="boxStrokeColor">@color/amber</item>
+        <item name="boxStrokeColor">@color/accent</item>
         <item name="hintTextColor">@color/text_muted</item>
     </style>
 

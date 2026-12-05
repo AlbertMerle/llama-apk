@@ -10,8 +10,8 @@ android {
         applicationId "dev.albert.llamacpp"
         minSdk 28
         targetSdk 35
-        versionCode 1
-        versionName "0.1.0"
+        versionCode 2
+        versionName "0.1.1"
 
         // The llama-server executable is packaged as a native library so Android
         // extracts it to nativeLibraryDir, the one place an app may execute from.
@@ -58,4 +58,5 @@ dependencies {
     implementation "androidx.appcompat:appcompat:1.7.0"
     implementation "androidx.core:core:1.15.0"
     implementation "com.google.android.material:material:1.12.0"
+    implementation "androidx.recyclerview:recyclerview:1.3.2"
 }

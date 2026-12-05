@@ -3,12 +3,13 @@
 A small, honest Android wrapper around [llama.cpp](https://github.com/ggml-org/llama.cpp).
 It runs **upstream `llama-server`**, compiled for Android, **CPU only**, and exposes an
 OpenAI-compatible HTTP API on a local port. The model's **Jinja chat template is always
-used** (`--jinja`), and the built-in llama.cpp chat UI is included.
+used** (`--jinja`), and the app has a clean, native **LLTalk-style single chat** that
+streams tokens straight from the local server.
 
 No llama.cpp C or C++ source was modified. The wrapper is Android/Java, Gradle, and a
 packaging script.
 
-**Latest release:** [v0.1.0](https://github.com/AlbertMerle/llama-apk/releases/tag/v0.1.0)
+**Latest release:** [v0.1.1](https://github.com/AlbertMerle/llama-apk/releases/tag/v0.1.1)
 (private repository; the APK is attached to the release).
 
 ```
@@ -27,7 +28,7 @@ packaging script.
 │    --model … --host 127.0.0.1 --port … --jinja --n-gpu-layers 0          │
 │            │                                                            │
 │            ▼                                                            │
-│  http://127.0.0.1:8080  ──►  embedded llama.cpp chat UI (WebView)       │
+│  http://127.0.0.1:8080  ──►  native LLTalk-style chat (Java)             │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -44,7 +45,11 @@ packaging script.
 - **`--jinja` always passed**. Chat requests use the template stored in the GGUF.
 - **A real local port**, default `8080`, bound to `127.0.0.1` only.
 - **GGUF import** through Android's document picker, copied into private app storage.
-- **Model picker**, server settings, live log, copy/share log, and the built-in chat UI.
+- **Native chat** modeled on lltalk: dark, minimal bubbles, streaming replies,
+  a single conversation, and a New chat button.
+- **End chat unloads the model** and stops llama-server; swiping the app from
+  Recents does the same.
+- **Model picker**, server settings, live log, and copy/share log.
 - **Foreground service** so generation continues with the screen off.
 - **No telemetry and no analytics.** The wrapper itself makes no network calls. The
   embedded Llama Chat UI includes optional Hugging Face sharing; it is only used if
@@ -62,11 +67,11 @@ packaging script.
 
 ## Install
 
-Download `llama-cpp-local-0.1.0.apk` from the
-[v0.1.0 release](https://github.com/AlbertMerle/llama-apk/releases/tag/v0.1.0), then:
+Download `llama-cpp-local-0.1.1.apk` from the
+[v0.1.1 release](https://github.com/AlbertMerle/llama-apk/releases/tag/v0.1.1), then:
 
 ```bash
-adb install -r llama-cpp-local-0.1.0.apk
+adb install -r llama-cpp-local-0.1.1.apk
 ```
 
 Or copy the APK to the phone and open it (allow “install unknown apps” for your file
@@ -82,11 +87,15 @@ manager/browser). The release APK is debug-signed and is meant for sideloading.
    (default 4 or one less than the CPU count).
 5. Tap **Start server**. The first load takes seconds to minutes depending on model
    size and phone speed. Watch the log if you are curious.
-6. When the status turns green, tap **Open chat** for the embedded llama.cpp UI, or
-   point your own client at `http://127.0.0.1:8080`.
+6. When the model is ready, the app **automatically opens the chat**. Type a message
+   and press the blue send button.
+7. Tap the **X** (End chat) when you are done. This stops llama-server, unloads the
+   model, and returns to the setup screen. **New chat** clears the conversation but
+   keeps the model loaded.
+8. If you swipe the app away from Android's Recents screen, the server is stopped and
+   the model is unloaded too. Pressing Home does not unload it.
 
-The server keeps running in a foreground service when you leave the app. Use the
-notification's **Stop** action or the app's **Stop server** button.
+You can also point your own client at `http://127.0.0.1:8080`.
 
 ## API
 
@@ -145,8 +154,8 @@ slow no matter what; CPU inference is compute-bound and warms the device.
 - CMake 3.20+ and Ninja.
 - Network access during the llama.cpp build: the upstream build downloads the
   prebuilt Llama Chat UI from Hugging Face and embeds it. Set
-  `LLAMA_USE_PREBUILT_UI=OFF` (and accept no built-in chat UI) if you need a fully
-  offline build.
+  `LLAMA_USE_PREBUILT_UI=OFF` (and accept no optional server-served web UI) if you
+  need a fully offline build. The native Android chat does not depend on it.
 
 Example SDK setup:
 
@@ -204,8 +213,8 @@ scripts/build-apk.sh
 ```
 
 Output: `app/build/outputs/apk/debug/app-debug.apk`, copied to
-`dist/llama-cpp-local-debug.apk`. The v0.1.0 release asset is a copy named
-`llama-cpp-local-0.1.0.apk`.
+`dist/llama-cpp-local-debug.apk`. The v0.1.1 release asset is a copy named
+`llama-cpp-local-0.1.1.apk`.
 
 A release build is possible with your own signing config; the checked-in project
 does not contain a keystore.
@@ -233,10 +242,14 @@ libllamaserver.so
 ```
 
 The wrapper reads stdout/stderr, writes `files/server.log`, polls `/health` until the
-model is ready, and shows the state. The chat UI is the upstream llama.cpp web UI
-served by that same server, loaded in a WebView. This keeps the llama.cpp code
-completely untouched and gives process isolation: a server crash does not take down
-the UI.
+model is ready, and then opens `ChatActivity`. That screen posts to
+`/v1/chat/completions` with `stream: true`, parses the SSE stream, and updates the
+RecyclerView bubbles as tokens arrive. There is no WebView in the chat path.
+
+Ending the chat calls a hard `shutdown()` that sends SIGTERM, then SIGKILL if the
+server does not exit within 150 ms. Swiping the task away hits
+`ServerService.onTaskRemoved()`, which does the same and releases the wake lock. The
+llama.cpp source stays completely untouched.
 
 ## Verification performed in this repository
 
@@ -250,8 +263,12 @@ the UI.
   match the built binaries, `extractNativeLibs=true`.
 - Host smoke test of the exact server arguments with Qwen2.5-0.5B-Instruct:
   `/health` returns 200, `/v1/chat/completions` returns a valid response through
-  the model's Jinja template, the UI returns 200 with gzip, and a cross-origin
-  request is rejected with 403.
+  the model's Jinja template, and a cross-origin request is rejected with 403.
+- Native chat request/stream test: the exact JSON body and SSE parser inputs were
+  exercised against llama-server; chunks, `[DONE]`, null deltas, and final content
+  all parsed correctly.
+- End chat and swipe-away both call a hard server shutdown; the code is compiled
+  and reviewed, but the UI itself has not run on a physical phone here.
 - Both Android binaries were executed with `qemu-aarch64` against the bionic
   linker and libs extracted from an Android 28 arm64 system image. `--version`
   works, and `llama-server` loads a GGUF, serves `/health`, and completes a
@@ -264,7 +281,10 @@ the UI.
 
 - **CPU only.** No GPU/NPU acceleration. Expect a few tokens per second on small
   models and much less on larger ones.
-- **One model at a time.** Stop the server to change models or settings.
+- **One model and one conversation at a time.** New chat clears the conversation;
+  End chat unloads the model. Chat history is not persisted.
+- **The server is unloaded on End chat and swipe-away**, but pressing Home keeps it
+  running so you can return to the chat.
 - **No multimodal support** (no `mmproj` / vision projector wiring).
 - **Localhost only.** No LAN toggle, no authentication.
 - **The app must remain installed** and the foreground service running. Some OEM
